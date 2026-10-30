@@ -6,7 +6,7 @@ import { useAdmin } from "./lang";
 
 type Status = { configured: boolean; linked: boolean; username: string | null };
 
-// Telegram-бот в «Настройках»: подключить бота к своему аккаунту одной ссылкой
+// Telegram-бот (кнопка «Telegram» в шапке панели): подключить бота к своему аккаунту одной ссылкой
 export default function TelegramConnect() {
   const { t } = useAdmin();
   const [status, setStatus] = useState<Status | null>(null);

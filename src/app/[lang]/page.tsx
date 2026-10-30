@@ -23,17 +23,17 @@ export default async function MenuPage({ params }: PageProps<"/[lang]">) {
             <h1 className="text-2xl font-bold sm:text-3xl lg:text-4xl">{tr(CAFE_NAME, lang)}</h1>
             <p className="mt-1 text-sm text-muted sm:text-base">{t.menu.tagline}</p>
           </div>
-          {/* Справа: язык, под ним — стол и «Мои заказы» */}
-          <div className="flex shrink-0 flex-col items-end gap-2">
+          {/* Справа: язык и «Мои заказы» (на телефоне — друг под другом, шире — в строку).
+              Номер стола гость видит в корзине. */}
+          <div className="flex shrink-0 flex-col items-end gap-2 sm:flex-row-reverse sm:items-center">
             <LangSwitcher />
-            <div className="flex flex-col items-end gap-1.5 empty:hidden sm:flex-row sm:items-center">
-              <Suspense fallback={null}>
-                <TableSync />
-              </Suspense>
-              <MyOrdersLink />
-            </div>
+            <MyOrdersLink />
           </div>
         </div>
+        {/* Запоминает номер стола из ссылки QR-кода (?table=5), ничего не показывает */}
+        <Suspense fallback={null}>
+          <TableSync />
+        </Suspense>
       </header>
       <MenuView menu={menu} />
     </>

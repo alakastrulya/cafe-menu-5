@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { formatPrice } from "@/data/menu";
+import { formatPrice, MAX_QTY } from "@/data/menu";
 import { cartLines, cartTotals, useCart, useMounted } from "@/store/cart";
 import QtyControl from "@/components/QtyControl";
 import LangSwitcher from "@/components/LangSwitcher";
@@ -11,46 +11,28 @@ import { href, tr } from "@/i18n/config";
 import { useI18n } from "@/i18n/client";
 
 // Ошибку храним кодом, чтобы при смене языка она тоже перевелась
-type CartError = { code: string; ids?: string[] };
-
-function formatKzPhone(raw: string) {
-  let d = raw.replace(/\D/g, "");
-  if (d.startsWith("8")) d = "7" + d.slice(1);
-  if (!d.startsWith("7")) d = "7" + d;
-  d = d.slice(0, 11);
-  const p = d.slice(1);
-  let out = "+7";
-  if (p.length > 0) out += " " + p.slice(0, 3);
-  if (p.length > 3) out += " " + p.slice(3, 6);
-  if (p.length > 6) out += " " + p.slice(6, 8);
-  if (p.length > 8) out += " " + p.slice(8, 10);
-  return out;
-}
+type CartError = { code: string; ids?: string[]; max?: number };
 
 export default function CartPage() {
   const router = useRouter();
   const { lang, t } = useI18n();
   const mounted = useMounted();
-  const { items, table, comment, setComment, setTable, clear } = useCart();
+  const { items, table, tableFromQr, comment, setComment, setTable, clear } = useCart();
 
-  const savedPhone = useCart((s) => s.phone);
   const savedName = useCart((s) => s.name);
   const rememberOrder = useCart((s) => s.rememberOrder);
-  const [phone, setPhone] = useState<string | null>(null);
   const [name, setName] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<CartError | null>(null);
 
   if (!mounted) return null;
 
-  // Пока гость ничего не ввёл, подставляем номер и имя с прошлого заказа
-  const phoneValue = phone ?? (savedPhone || "+7 ");
+  // Пока гость ничего не ввёл, подставляем имя с прошлого заказа
   const nameValue = name ?? savedName;
 
   const lines = cartLines(items);
   const { total } = cartTotals(items);
-  const phoneDigits = phoneValue.replace(/\D/g, "");
-  const canSubmit = lines.length > 0 && !!table && phoneDigits.length === 11 && !sending;
+  const canSubmit = lines.length > 0 && !!table && !sending;
 
   async function submit() {
     setSending(true);
@@ -62,20 +44,19 @@ export default function CartPage() {
         body: JSON.stringify({
           items: Object.fromEntries(lines.map((l) => [l.id, l.qty])),
           table,
-          phone: phoneDigits,
           name: nameValue,
           comment,
         }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setError({ code: data.error ?? "send", ids: data.ids });
+        setError({ code: data.error ?? "send", ids: data.ids, max: data.max });
         setSending(false);
         return;
       }
       rememberOrder(
         { id: data.id, number: data.number, createdAt: new Date().toISOString() },
-        { phone: phoneValue, name: nameValue },
+        { phone: "", name: nameValue },
       );
       clear();
       router.push(href(lang, `/order/${data.id}`));
@@ -88,10 +69,11 @@ export default function CartPage() {
   function errorText(e: CartError) {
     switch (e.code) {
       case "table":
-      case "phone":
       case "empty":
       case "gone":
         return t.errors[e.code];
+      case "tooMany":
+        return t.errors.tooMany(e.max ?? MAX_QTY);
       case "unavailable": {
         const names = (e.ids ?? []).map((id) => (items[id] ? tr(items[id].name, lang) : id)).join(", ");
         return t.errors.unavailable(names);
@@ -130,36 +112,34 @@ export default function CartPage() {
                   <p className="font-medium leading-tight">{tr(item.name, lang)}</p>
                   <p className="text-sm text-muted">{formatPrice(item.price * item.qty)}</p>
                 </div>
-                <QtyControl item={item} qty={item.qty} />
+                <QtyControl item={item} qty={item.qty} editable />
               </li>
             ))}
           </ul>
 
           <section className="mt-6 grid gap-4 rounded-2xl bg-paper p-4 sm:grid-cols-2 sm:p-5">
-            <label className="block">
-              <span className="text-sm font-medium">{t.cart.tableNumber}</span>
-              <input
-                inputMode="numeric"
-                value={table ?? ""}
-                onChange={(e) => setTable(e.target.value.replace(/\D/g, "").slice(0, 3))}
-                placeholder={t.cart.tablePlaceholder}
-                className="mt-1 w-full rounded-xl border border-line bg-cream px-3 py-2.5 outline-none focus:border-accent"
-              />
-            </label>
-            <label className="block">
-              <span className="text-sm font-medium">{t.cart.whatsapp}</span>
-              <input
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                value={phoneValue}
-                onChange={(e) => setPhone(formatKzPhone(e.target.value))}
-                className="mt-1 w-full rounded-xl border border-line bg-cream px-3 py-2.5 tabular-nums outline-none focus:border-accent"
-              />
-              <span className="mt-1 block text-xs text-muted">
-                {t.cart.whatsappHint}
-              </span>
-            </label>
+            {/* Стол из QR-кода показываем без поля ввода — гость его не меняет.
+                Поле — только если сайт открыли без QR (по прямой ссылке). */}
+            {tableFromQr && table ? (
+              <div>
+                <span className="text-sm font-medium">{t.cart.tableNumber}</span>
+                <p className="mt-1 flex items-center gap-2">
+                  <span className="rounded-full bg-ink px-3.5 py-1.5 font-semibold text-cream">{t.menu.table(table)}</span>
+                </p>
+                <span className="mt-1 block text-xs text-muted">{t.cart.tableFromQr}</span>
+              </div>
+            ) : (
+              <label className="block">
+                <span className="text-sm font-medium">{t.cart.tableNumber}</span>
+                <input
+                  inputMode="numeric"
+                  value={table ?? ""}
+                  onChange={(e) => setTable(e.target.value.replace(/\D/g, "").slice(0, 3))}
+                  placeholder={t.cart.tablePlaceholder}
+                  className="mt-1 w-full rounded-xl border border-line bg-cream px-3 py-2.5 outline-none focus:border-accent"
+                />
+              </label>
+            )}
             <label className="block">
               <span className="text-sm font-medium">{t.cart.name} <span className="font-normal text-muted">{t.cart.optional}</span></span>
               <input

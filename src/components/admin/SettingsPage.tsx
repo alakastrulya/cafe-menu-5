@@ -5,10 +5,9 @@ import { fullName, type Role } from "@/lib/roles";
 import { staffFetch } from "./api";
 import { useAdmin } from "./lang";
 import { playNewOrderSound, unlockSound } from "./sound";
-import TelegramConnect from "./TelegramConnect";
 
 // Личные настройки сотрудника: имя и фамилия, телефон для входа, пароль,
-// проверка звука новых заказов и подключение Telegram-бота.
+// проверка звука новых заказов. Telegram-бот подключается кнопкой «Telegram» в шапке.
 
 type Profile = { name: string; last_name: string; phone: string | null; role: Role; telegram_linked: boolean };
 
@@ -63,9 +62,6 @@ export default function SettingsPage({ role, onProfileChange }: { role: Role; on
         >
           {s.soundTest}
         </button>
-      </Card>
-      <Card title={s.telegramTitle}>
-        <TelegramConnect />
       </Card>
     </div>
   );

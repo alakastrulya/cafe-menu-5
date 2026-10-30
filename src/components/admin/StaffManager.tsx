@@ -282,8 +282,8 @@ export default function StaffManager() {
                     <button disabled={busy} onClick={() => resetPassword(m)} className="rounded-xl px-3 py-2 text-sm font-medium hover:bg-cream">
                       🔑 {t.staff.resetPassword}
                     </button>
-                    <button disabled={busy} onClick={() => remove(m)} className="rounded-xl px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50">
-                      {t.common.remove}
+                    <button disabled={busy} onClick={() => remove(m)} className="rounded-xl px-3 py-2 text-sm font-medium text-red-700 ring-1 ring-red-200 hover:bg-red-50">
+                      🗑 {t.common.remove}
                     </button>
                   </div>
                 )}

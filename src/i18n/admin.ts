@@ -215,7 +215,8 @@ const ru = {
     joined: (date: string) => `с ${date}`,
   },
   settings: {
-    title: "Настройки",
+    title: "Профиль и настройки",
+    menuButton: "Профиль и настройки",
     profile: "Профиль",
     name: "Имя",
     lastName: "Фамилия",
@@ -514,7 +515,8 @@ const kk: AdminDictionary = {
     joined: (date) => `${date} бастап`,
   },
   settings: {
-    title: "Баптаулар",
+    title: "Профиль және баптаулар",
+    menuButton: "Профиль және баптаулар",
     profile: "Профиль",
     name: "Аты",
     lastName: "Тегі",
@@ -810,7 +812,8 @@ const en: AdminDictionary = {
     joined: (date) => `since ${date}`,
   },
   settings: {
-    title: "Settings",
+    title: "Profile & settings",
+    menuButton: "Profile & settings",
     profile: "Profile",
     name: "First name",
     lastName: "Last name",

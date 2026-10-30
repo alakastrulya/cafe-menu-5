@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Localized } from "@/i18n/config";
+import { MAX_QTY } from "@/data/menu";
 
 // В корзине храним «снимок» блюда (название на всех языках, цена, эмодзи), чтобы
 // корзина показывалась без загрузки меню. Итоговую цену всё равно пересчитывает сервер.
@@ -14,6 +15,8 @@ export type MyOrderRef = { id: string; number: number; createdAt: string };
 type CartState = {
   items: Record<string, CartLine>;
   table: string | null;
+  // true — номер стола пришёл из QR-кода, гость его не вводит и не меняет
+  tableFromQr: boolean;
   comment: string;
   // Заказы, сделанные с этого устройства (для раздела «Мои заказы»)
   myOrders: MyOrderRef[];
@@ -22,7 +25,8 @@ type CartState = {
   name: string;
   add: (item: CartItemInfo) => void;
   remove: (id: string) => void;
-  setTable: (table: string) => void;
+  setQty: (id: string, qty: number) => void;
+  setTable: (table: string, fromQr?: boolean) => void;
   setComment: (comment: string) => void;
   clear: () => void;
   rememberOrder: (order: MyOrderRef, contact: { phone: string; name: string }) => void;
@@ -34,13 +38,14 @@ export const useCart = create<CartState>()(
     (set) => ({
       items: {},
       table: null,
+      tableFromQr: false,
       comment: "",
       myOrders: [],
       phone: "",
       name: "",
       add: (item) =>
         set((s) => ({
-          items: { ...s.items, [item.id]: { ...item, qty: (s.items[item.id]?.qty ?? 0) + 1 } },
+          items: { ...s.items, [item.id]: { ...item, qty: Math.min(MAX_QTY, (s.items[item.id]?.qty ?? 0) + 1) } },
         })),
       remove: (id) =>
         set((s) => {
@@ -51,7 +56,17 @@ export const useCart = create<CartState>()(
           else next[id] = { ...line, qty: line.qty - 1 };
           return { items: next };
         }),
-      setTable: (table) => set({ table }),
+      setQty: (id, qty) =>
+        set((s) => {
+          const line = s.items[id];
+          if (!line) return s;
+          const next = { ...s.items };
+          const n = Math.min(MAX_QTY, Math.floor(qty));
+          if (!(n > 0)) delete next[id];
+          else next[id] = { ...line, qty: n };
+          return { items: next };
+        }),
+      setTable: (table, fromQr = false) => set({ table, tableFromQr: fromQr }),
       setComment: (comment) => set({ comment }),
       clear: () => set({ items: {}, comment: "" }),
       rememberOrder: (order, contact) =>

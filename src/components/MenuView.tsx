@@ -81,6 +81,8 @@ export default function MenuView({ menu }: { menu: Menu }) {
               <ul className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
                 {menuItems
                   .filter((i) => i.categoryId === c.id)
+                  // Блюда «нет в наличии» — в конце категории (порядок остальных не меняется)
+                  .sort((a, b) => Number(b.available) - Number(a.available))
                   .map((item) => (
                     <li
                       key={item.id}

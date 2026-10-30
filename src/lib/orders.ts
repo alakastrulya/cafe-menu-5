@@ -1,5 +1,6 @@
 import "server-only";
 import { getItemsForOrder } from "./menu";
+import { MAX_QTY } from "@/data/menu";
 import { isSupabaseConfigured, supabaseAdmin } from "./supabase";
 
 export type OrderLine = { id: string; name: string; price: number; qty: number; removed?: boolean };
@@ -52,27 +53,31 @@ const memory = ((globalThis as unknown as { __orders?: Order[] }).__orders ??= [
 
 export type NewOrderInput = {
   table: string;
-  phone: string;
+  phone?: string; // необязательно: поле убрано из корзины, старые версии страницы ещё могут его прислать
   name?: string;
   comment?: string;
   items: Record<string, number>;
 };
 
 // Коды ошибок — текст на нужном языке подставляет страница корзины
-export type OrderError = { error: "table" | "phone" | "empty" | "unavailable" | "gone" | "save"; ids?: string[] };
+export type OrderError = { error: "table" | "empty" | "tooMany" | "unavailable" | "gone" | "save"; ids?: string[]; max?: number };
 
 export async function createOrder(input: NewOrderInput): Promise<Order | OrderError> {
   const table = String(input.table ?? "").trim();
   if (!/^\d{1,3}$/.test(table)) return { error: "table" };
 
-  const phone = String(input.phone ?? "").replace(/\D/g, "");
-  if (!/^7\d{10}$/.test(phone)) return { error: "phone" };
+  // Телефон гостя больше не спрашиваем; если его всё же прислали — сохраняем, только если он похож на настоящий
+  const phoneDigits = String(input.phone ?? "").replace(/\D/g, "");
+  const phone = /^7\d{10}$/.test(phoneDigits) ? "+" + phoneDigits : "";
 
   const requested = Object.entries(input.items ?? {})
     .map(([id, q]) => [id, Math.floor(Number(q))] as const)
-    .filter(([, qty]) => qty > 0 && qty <= 50)
+    .filter(([, qty]) => qty > 0)
     .slice(0, 100);
   if (requested.length === 0) return { error: "empty" };
+  // Раньше слишком большое количество молча выбрасывалось и заказ «не проходил» — теперь говорим прямо
+  const tooMany = requested.filter(([, qty]) => qty > MAX_QTY).map(([id]) => id);
+  if (tooMany.length) return { error: "tooMany", ids: tooMany, max: MAX_QTY };
 
   // Цены и наличие берём из базы, а не из браузера, чтобы их нельзя было подменить
   const menuItems = await getItemsForOrder(requested.map(([id]) => id));
@@ -91,7 +96,7 @@ export async function createOrder(input: NewOrderInput): Promise<Order | OrderEr
 
   const draft = {
     table_no: table,
-    phone: "+" + phone,
+    phone,
     name: String(input.name ?? "").trim().slice(0, 60),
     comment: String(input.comment ?? "").trim().slice(0, 300),
     lines,

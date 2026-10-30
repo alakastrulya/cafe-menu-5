@@ -298,9 +298,11 @@ function OrderCard({
       <div className="mt-3 flex items-end justify-between gap-2 border-t border-line pt-3 text-sm">
         <div className="min-w-0 text-muted">
           {order.name && <p className="truncate">{order.name}</p>}
-          <a href={`tel:${order.phone}`} className="tabular-nums underline-offset-2 hover:underline">
-            {order.phone}
-          </a>
+          {order.phone && (
+            <a href={`tel:${order.phone}`} className="tabular-nums underline-offset-2 hover:underline">
+              {order.phone}
+            </a>
+          )}
         </div>
         <p className="shrink-0 text-base font-bold">{formatPrice(order.total)}</p>
       </div>

@@ -25,6 +25,9 @@ export type Category = {
 export type Menu = { categories: Category[]; items: MenuItem[] };
 
 // Название заведения — на сайте, во вкладке браузера и в Telegram-боте
+// Сколько порций одного блюда можно заказать за раз (проверяется и в корзине, и на сервере)
+export const MAX_QTY = 99;
+
 export const CAFE_NAME: Localized = {
   ru: "Кемпинг «Кочевники»",
   kk: "«Кочевники» кемпингі",

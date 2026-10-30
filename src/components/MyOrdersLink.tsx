@@ -15,9 +15,9 @@ export default function MyOrdersLink() {
   return (
     <Link
       href={href(lang, "/orders")}
-      className="shrink-0 whitespace-nowrap rounded-full bg-paper px-3 py-1 text-sm font-medium text-ink hover:bg-line"
+      className="shrink-0 whitespace-nowrap rounded-full bg-paper px-3 py-1.5 text-xs font-semibold text-ink hover:bg-line"
     >
-      🧾 {t.menu.myOrders}
+      {t.menu.myOrders}
     </Link>
   );
 }
