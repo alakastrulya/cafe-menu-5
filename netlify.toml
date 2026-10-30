@@ -1,0 +1,8 @@
+# Публикация на Netlify (инструкция — в README, раздел «Публикация на Netlify»).
+# Netlify сам узнаёт Next.js и подключает свой адаптер — ничего устанавливать не нужно.
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
