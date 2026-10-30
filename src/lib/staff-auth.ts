@@ -16,11 +16,16 @@ export async function requireStaff(request: Request): Promise<StaffUser | Respon
   if (!token) return Response.json({ error: t.errors.needLogin }, { status: 401 });
 
   const db = supabaseAdmin();
-  const { data: auth, error } = await db.auth.getUser(token);
-  if (error || !auth.user) return Response.json({ error: t.errors.sessionExpired }, { status: 401 });
+  // getClaims проверяет подпись токена на месте (ключи кешируются), без отдельного запроса
+  // в Supabase на каждое нажатие — так панель отвечает быстрее. Если у проекта старый тип ключей,
+  // библиотека сама сделает обычную проверку через сервер.
+  const { data: auth, error } = await db.auth.getClaims(token);
+  const userId = auth?.claims?.sub;
+  if (error || !userId) return Response.json({ error: t.errors.sessionExpired }, { status: 401 });
 
-  const { data: staff } = await db.from("staff").select("name, last_name, role, owner_since").eq("user_id", auth.user.id).maybeSingle();
+  // Удалённый сотрудник сюда не пройдёт: его запись в staff удаляется вместе с аккаунтом
+  const { data: staff } = await db.from("staff").select("name, last_name, role, owner_since").eq("user_id", userId).maybeSingle();
   if (!staff) return Response.json({ error: t.errors.noAccess }, { status: 403 });
 
-  return { userId: auth.user.id, name: fullName(staff), role: asRole(staff.role), ownerSince: staff.owner_since ?? null, t };
+  return { userId, name: fullName(staff), role: asRole(staff.role), ownerSince: staff.owner_since ?? null, t };
 }

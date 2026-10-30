@@ -29,7 +29,14 @@ export default function AdminShell({
   onProfileChange: (fullName: string) => void;
 }) {
   const { t } = useAdmin();
-  const [section, setSection] = useState<Section>("orders");
+  const [section, setSectionState] = useState<Section>("orders");
+  // Разделы, которые уже открывали, остаются в памяти (просто скрыты) —
+  // повторное открытие мгновенное, без новой загрузки
+  const [visited, setVisited] = useState<Set<Section>>(() => new Set(["orders"]));
+  const setSection = (s: Section) => {
+    setSectionState(s);
+    setVisited((v) => (v.has(s) ? v : new Set(v).add(s)));
+  };
   const [newCount, setNewCount] = useState(0);
   const tabs: Tab[] = canManageStaff(role) ? ["orders", "menu", "staff"] : ["orders", "menu"];
 
@@ -80,8 +87,16 @@ export default function AdminShell({
       <div hidden={section !== "orders"}>
         <OrdersBoard onNewCount={setNewCount} />
       </div>
-      {section === "menu" && <MenuEditor />}
-      {section === "staff" && <StaffManager />}
+      {visited.has("menu") && (
+        <div hidden={section !== "menu"}>
+          <MenuEditor />
+        </div>
+      )}
+      {visited.has("staff") && (
+        <div hidden={section !== "staff"}>
+          <StaffManager />
+        </div>
+      )}
       {section === "settings" && <SettingsPage role={role} onProfileChange={onProfileChange} />}
     </div>
   );

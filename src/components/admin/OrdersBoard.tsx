@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatPrice } from "@/data/menu";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { INTL_LOCALE } from "@/i18n/config";
@@ -49,6 +49,12 @@ export default function OrdersBoard({ onNewCount }: { onNewCount?: (n: number) =
   const [dishNames, setDishNames] = useState<DishNames>({});
   const { lang, t } = useAdmin();
 
+  // Статусы, которые сотрудник только что нажал и сервер ещё не подтвердил.
+  // Пока ответа нет, запоздавшие обновления (realtime, опрос) со старым статусом не применяем —
+  // иначе заказ «прыгал»: «Подано» → снова «Готовится» на секунду → «Подано».
+  const pending = useRef(new Map<string, { status: Status; seq: number }>());
+  const seq = useRef(0);
+
   // Названия блюд на всех языках — чтобы кухня видела заказ на языке панели
   // (в самом заказе название сохранено на русском)
   useEffect(() => {
@@ -70,7 +76,7 @@ export default function OrdersBoard({ onNewCount }: { onNewCount?: (n: number) =
         .then((rows) => {
           if (cancelled) return;
           setError(null);
-          setOrders(Object.fromEntries(rows.map((o) => [o.id, o])));
+          setOrders((prev) => Object.fromEntries(rows.map((o) => [o.id, keepPending(pending.current, prev[o.id], o)])));
           setLoaded(true);
         })
         .catch((e: Error) => !cancelled && setError({ kind: "load", msg: e.message }));
@@ -81,7 +87,7 @@ export default function OrdersBoard({ onNewCount }: { onNewCount?: (n: number) =
       .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, (payload) => {
         if (payload.eventType === "DELETE") return;
         const row = payload.new as OrderRow;
-        setOrders((prev) => ({ ...prev, [row.id]: row }));
+        setOrders((prev) => ({ ...prev, [row.id]: keepPending(pending.current, prev[row.id], row) }));
         if (payload.eventType === "INSERT") {
           playNewOrderSound();
           setFresh((prev) => new Set(prev).add(row.id));
@@ -123,11 +129,22 @@ export default function OrdersBoard({ onNewCount }: { onNewCount?: (n: number) =
 
   async function setStatus(order: OrderRow, status: Status) {
     if (status === "cancelled" && !confirm(t.orders.confirmCancel(order.number, order.table_no))) return;
-    setOrders((prev) => ({ ...prev, [order.id]: { ...order, status } })); // сразу показываем изменение
+    const mySeq = ++seq.current;
+    pending.current.set(order.id, { status, seq: mySeq });
+    setOrders((prev) => ({ ...prev, [order.id]: { ...(prev[order.id] ?? order), status } })); // сразу показываем изменение
     // Через сервер — чтобы карточка заказа обновилась и у всех в Telegram
     try {
-      await staffFetch("/api/admin/orders", { method: "PATCH", body: JSON.stringify({ id: order.id, status }) });
+      const { order: updated } = await staffFetch<{ order: OrderRow }>("/api/admin/orders", {
+        method: "PATCH",
+        body: JSON.stringify({ id: order.id, status }),
+      });
+      // Если за это время нажали следующий статус — ждём уже его ответа
+      if (pending.current.get(order.id)?.seq !== mySeq) return;
+      pending.current.delete(order.id);
+      setOrders((prev) => ({ ...prev, [order.id]: updated })); // с отметкой, кто и когда нажал
     } catch (e) {
+      if (pending.current.get(order.id)?.seq !== mySeq) return;
+      pending.current.delete(order.id);
       setOrders((prev) => ({ ...prev, [order.id]: order }));
       setError({ kind: "status", msg: (e as Error).message });
     }
@@ -353,6 +370,20 @@ function History({ order, t, intl }: { order: OrderRow; t: AdminDictionary; intl
       ))}
     </ul>
   );
+}
+
+// Пока нажатый статус не подтверждён сервером, оставляем карточку как есть.
+// И не откатываемся на запоздавшую старую версию заказа: статусы идут только вперёд
+// («кто и когда нажал» не стирается, убранные позиции не возвращаются).
+function keepPending(pending: Map<string, { status: Status }>, prev: OrderRow | undefined, row: OrderRow) {
+  if (!prev) return row;
+  const p = pending.get(row.id);
+  if (p && row.status !== p.status) return prev;
+  return progress(row) < progress(prev) ? prev : row;
+}
+function progress(o: OrderRow) {
+  const stamps = [o.cooking_at, o.served_at, o.cancelled_at].filter(Boolean).length;
+  return stamps + o.lines.filter((l) => l.removed).length;
 }
 
 async function fetchShiftOrders(): Promise<OrderRow[]> {

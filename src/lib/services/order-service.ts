@@ -47,20 +47,38 @@ function stamp(status: OrderStatus, actor: Actor) {
   return status === "new" ? {} : { [`${status}_by`]: actor.name, [`${status}_at`]: new Date().toISOString() };
 }
 
-export async function setOrderStatus(actor: Actor, id: string, status: unknown): Promise<Result<OrderRow>> {
+// defer — выполнить обновление Telegram-карточек после ответа (на сайте так кнопки срабатывают
+// быстрее: не ждём, пока сообщения обновятся у всех сотрудников). Без defer — ждём, как раньше (бот).
+type SyncOptions = { defer?: (task: () => Promise<void>) => void };
+function syncLater(order: OrderRow, opts?: SyncOptions) {
+  const task = async () => {
+    try {
+      await syncOrderMessages(order);
+    } catch (e) {
+      console.error("Telegram sync:", e);
+    }
+  };
+  if (opts?.defer) {
+    opts.defer(task);
+    return;
+  }
+  return task();
+}
+
+export async function setOrderStatus(actor: Actor, id: string, status: unknown, opts?: SyncOptions): Promise<Result<OrderRow>> {
   if (!ORDER_STATUSES.includes(status as OrderStatus)) return fail(actor.t.errors.badRequest);
   const s = status as OrderStatus;
   const { data, error } = await supabaseAdmin().from("orders").update({ status: s, ...stamp(s, actor) }).eq("id", id).select().maybeSingle();
   if (error) return fail(actor.t.errors.saveFailed(error.message), 500);
   if (!data) return fail(actor.t.errors.badRequest, 404);
-  await syncOrderMessages(data as OrderRow).catch((e) => console.error("Telegram sync:", e));
+  await syncLater(data as OrderRow, opts);
   return ok(data as OrderRow);
 }
 
 // Позиции не оказалось в наличии: убираем её из заказа (сумма пересчитывается),
 // а блюдо сразу отмечаем «нет в наличии», чтобы следующие гости его не заказали.
 // Если убрали всё — заказ отменяется.
-export async function removeOrderLine(actor: Actor, id: string, index: unknown): Promise<Result<OrderRow>> {
+export async function removeOrderLine(actor: Actor, id: string, index: unknown, opts?: SyncOptions): Promise<Result<OrderRow>> {
   const order = await getOrderRow(id);
   if (!order) return fail(actor.t.errors.badRequest, 404);
   const i = Number(index);
@@ -82,6 +100,6 @@ export async function removeOrderLine(actor: Actor, id: string, index: unknown):
 
   const dish = await db.from("menu_items").update({ available: false }).eq("id", line.id).select("id");
   if (dish.data?.length) refreshGuestMenu();
-  await syncOrderMessages(data as OrderRow).catch((e) => console.error("Telegram sync:", e));
+  await syncLater(data as OrderRow, opts);
   return ok(data as OrderRow);
 }

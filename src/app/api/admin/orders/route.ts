@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { requireStaff } from "@/lib/staff-auth";
 import { removeOrderLine, setOrderStatus } from "@/lib/services/order-service";
 import { toResponse } from "@/lib/services/types";
@@ -13,6 +14,8 @@ export async function PATCH(request: Request) {
     body = await request.json();
   } catch {}
   if (typeof body.id !== "string") return Response.json({ error: staff.t.errors.badRequest }, { status: 400 });
-  if (body.removeLine !== undefined) return toResponse(await removeOrderLine(staff, body.id, body.removeLine), (order) => ({ order }));
-  return toResponse(await setOrderStatus(staff, body.id, body.status), (order) => ({ order }));
+  // Telegram-карточки обновляем уже после ответа — кнопка в панели срабатывает сразу
+  const defer = (task: () => Promise<void>) => after(task);
+  if (body.removeLine !== undefined) return toResponse(await removeOrderLine(staff, body.id, body.removeLine, { defer }), (order) => ({ order }));
+  return toResponse(await setOrderStatus(staff, body.id, body.status, { defer }), (order) => ({ order }));
 }

@@ -9,6 +9,7 @@ import QtyControl from "@/components/QtyControl";
 import LangSwitcher from "@/components/LangSwitcher";
 import { href, tr } from "@/i18n/config";
 import { useI18n } from "@/i18n/client";
+import { playChime, prepareChime } from "@/lib/chime";
 
 // Ошибку храним кодом, чтобы при смене языка она тоже перевелась
 type CartError = { code: string; ids?: string[]; max?: number };
@@ -35,6 +36,7 @@ export default function CartPage() {
   const canSubmit = lines.length > 0 && !!table && !sending;
 
   async function submit() {
+    prepareChime(); // звук разрешается только в момент нажатия — готовим его сразу
     setSending(true);
     setError(null);
     try {
@@ -58,8 +60,12 @@ export default function CartPage() {
         { id: data.id, number: data.number, createdAt: new Date().toISOString() },
         { phone: "", name: nameValue },
       );
+      playChime();
       clear();
       router.push(href(lang, `/order/${data.id}`));
+      // Next.js сохраняет страницу корзины в памяти — без этого при следующем заказе
+      // кнопка так и оставалась на «Отправляем…»
+      setSending(false);
     } catch {
       setError({ code: "send" });
       setSending(false);
