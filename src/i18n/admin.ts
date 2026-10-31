@@ -165,6 +165,7 @@ const ru = {
       sameAsRu: "как на русском",
       addToMenu: "Добавить в меню",
       deleteDish: "Удалить блюдо",
+      discardChanges: "Закрыть без сохранения? Изменения пропадут.",
       confirmDelete: (name: string) =>
         `Удалить «${name}» из меню? Это нельзя отменить.\n\nЕсли блюдо просто закончилось — лучше выключите «в наличии».`,
       added: (name: string) => `«${name}» добавлено в меню`,
@@ -466,6 +467,7 @@ const kk: AdminDictionary = {
       sameAsRu: "орысша сияқты",
       addToMenu: "Мәзірге қосу",
       deleteDish: "Тағамды жою",
+      discardChanges: "Сақтамай жабу керек пе? Өзгерістер жойылады.",
       confirmDelete: (name) =>
         `«${name}» мәзірден жойылсын ба? Мұны қайтару мүмкін емес.\n\nЕгер тағам жай ғана таусылса — «бар» белгісін өшірген дұрыс.`,
       added: (name) => `«${name}» мәзірге қосылды`,
@@ -763,6 +765,7 @@ const en: AdminDictionary = {
       sameAsRu: "same as Russian",
       addToMenu: "Add to menu",
       deleteDish: "Delete dish",
+      discardChanges: "Close without saving? Your changes will be lost.",
       confirmDelete: (name) =>
         `Delete “${name}” from the menu? This can't be undone.\n\nIf it has just run out, switch off “available” instead.`,
       added: (name) => `“${name}” added to the menu`,

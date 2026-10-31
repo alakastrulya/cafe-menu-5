@@ -2,17 +2,21 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { formatPrice, formatWeight, type Menu } from "@/data/menu";
+import { formatPrice, formatWeight, LINKS, type Menu } from "@/data/menu";
 import { href, tr } from "@/i18n/config";
 import { useI18n } from "@/i18n/client";
 import { cartTotals, useCart, useMounted } from "@/store/cart";
 import QtyControl from "./QtyControl";
 import CartSidebar from "./CartSidebar";
+import MenuLiveRefresh from "./MenuLiveRefresh";
 
 // Раскладка по ширине экрана:
 //  телефон (<640px)        — одна колонка, карточки в строку, корзина плашкой снизу
 //  планшет (640–1023px)    — две колонки карточек, плашка снизу
 //  ноутбук и шире (≥1024px) — сетка 2–3 колонки + корзина закреплена справа
+const footerLink =
+  "flex items-center gap-2 rounded-full bg-paper px-4 py-2.5 text-sm font-semibold text-ink ring-1 ring-line hover:bg-line";
+
 export default function MenuView({ menu }: { menu: Menu }) {
   const { items: menuItems } = menu;
   // Пустые категории (например, только что созданные в панели) гостям не показываем
@@ -55,6 +59,7 @@ export default function MenuView({ menu }: { menu: Menu }) {
 
   return (
     <>
+      <MenuLiveRefresh />
       <nav
         ref={tabsRef}
         className="no-scrollbar sticky top-0 z-10 flex gap-2 overflow-x-auto border-b border-line bg-cream/95 px-4 py-3 backdrop-blur sm:px-6 lg:px-8"
@@ -122,6 +127,31 @@ export default function MenuView({ menu }: { menu: Menu }) {
               </ul>
             </section>
           ))}
+
+          {/* Ссылки на Instagram и 2ГИС (адреса — LINKS в src/data/menu.ts) */}
+          {(LINKS.instagram || LINKS.map) && (
+            <footer className="mt-10 flex flex-wrap justify-center gap-2 border-t border-line pt-6">
+              {LINKS.instagram && (
+                <a href={LINKS.instagram} target="_blank" rel="noopener" className={footerLink}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+                    <rect x="3" y="3" width="18" height="18" rx="5" />
+                    <circle cx="12" cy="12" r="4" />
+                    <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+                  </svg>
+                  {t.menu.instagram}
+                </a>
+              )}
+              {LINKS.map && (
+                <a href={LINKS.map} target="_blank" rel="noopener" className={footerLink}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+                    <path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z" />
+                    <circle cx="12" cy="9.5" r="2.5" />
+                  </svg>
+                  {t.menu.map}
+                </a>
+              )}
+            </footer>
+          )}
         </main>
 
         <div className="hidden pt-6 lg:block">

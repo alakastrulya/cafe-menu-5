@@ -28,6 +28,12 @@ export type Menu = { categories: Category[]; items: MenuItem[] };
 // Сколько порций одного блюда можно заказать за раз (проверяется и в корзине, и на сервере)
 export const MAX_QTY = 99;
 
+// Ссылки внизу страницы меню (Instagram и 2ГИС). Чтобы убрать ссылку — оставьте пустые кавычки "".
+export const LINKS = {
+  instagram: "https://www.instagram.com/kochevnik.kafee",
+  map: "https://2gis.kz/semey/geo/70000001102837055",
+};
+
 export const CAFE_NAME: Localized = {
   ru: "Кемпинг «Кочевники»",
   kk: "«Кочевники» кемпингі",

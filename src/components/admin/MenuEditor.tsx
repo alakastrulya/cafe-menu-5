@@ -275,33 +275,18 @@ export default function MenuEditor() {
 
   const dishList = (list: Row[]) => (
     <ul className="divide-y divide-line rounded-2xl bg-paper">
-      {list.map((item) =>
-        editing?.mode === "dish" && editing.id === item.id ? (
-          <ItemForm
-            key={item.id}
-            item={item}
-            categories={categories}
-            onCancel={() => setEditing(null)}
-            onDelete={async () => {
-              if (await deleteDish(item)) setEditing(null);
-            }}
-            onSubmit={async (changes, photo) => {
-              if (await saveDish({ mode: "dish", id: item.id }, changes, photo)) setEditing(null);
-            }}
-          />
-        ) : (
-          <ItemRow
-            key={item.id}
-            item={item}
-            canEdit={isAdmin}
-            onEdit={() => {
-              setError(null);
-              setEditing({ mode: "dish", id: item.id });
-            }}
-            onToggle={() => toggle(item)}
-          />
-        ),
-      )}
+      {list.map((item) => (
+        <ItemRow
+          key={item.id}
+          item={item}
+          canEdit={isAdmin}
+          onEdit={() => {
+            setError(null);
+            setEditing({ mode: "dish", id: item.id });
+          }}
+          onToggle={() => toggle(item)}
+        />
+      ))}
     </ul>
   );
 
@@ -521,16 +506,18 @@ export default function MenuEditor() {
               )}
 
               {editing?.mode === "newDish" && (
-                <ul className="mb-4 rounded-2xl bg-paper">
-                  <ItemForm
-                    categories={categories}
-                    initialCategory={editing.categoryId}
-                    onCancel={() => setEditing(null)}
-                    onSubmit={async (changes, photo) => {
-                      if (await saveDish({ mode: "newDish" }, changes, photo)) setEditing(null);
-                    }}
-                  />
-                </ul>
+                <ItemForm
+                  categories={categories}
+                  initialCategory={editing.categoryId}
+                  error={error}
+                  onCancel={() => {
+                    setError(null);
+                    setEditing(null);
+                  }}
+                  onSubmit={async (changes, photo) => {
+                    if (await saveDish({ mode: "newDish" }, changes, photo)) setEditing(null);
+                  }}
+                />
               )}
 
               {count(current.id) === 0 ? (
@@ -555,6 +542,30 @@ export default function MenuEditor() {
           ) : null}
         </main>
       </div>
+
+      {editing?.mode === "dish" &&
+        (() => {
+          const item = items.find((i) => i.id === editing.id);
+          if (!item) return null;
+          return (
+            <ItemForm
+              key={item.id}
+              item={item}
+              categories={categories}
+              error={error}
+              onCancel={() => {
+                setError(null);
+                setEditing(null);
+              }}
+              onDelete={async () => {
+                if (await deleteDish(item)) setEditing(null);
+              }}
+              onSubmit={async (changes, photo) => {
+                if (await saveDish({ mode: "dish", id: item.id }, changes, photo)) setEditing(null);
+              }}
+            />
+          );
+        })()}
 
       {saved && (
         <div className="pb-safe fixed inset-x-0 bottom-0 z-30 flex justify-center px-4">
@@ -705,10 +716,12 @@ function ItemForm({
   onCancel,
   onSubmit,
   onDelete,
+  error,
 }: {
   item?: Row;
   categories: Category[];
   initialCategory?: string;
+  error?: string | null;
   onCancel: () => void;
   onSubmit: (changes: Record<string, unknown>, photo: PhotoAction) => Promise<void>;
   onDelete?: () => Promise<void>;
@@ -734,11 +747,14 @@ function ItemForm({
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
-  const formRef = useRef<HTMLLIElement>(null);
 
-  useEffect(() => {
-    formRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }, []);
+  // Закрыть окно: если что-то уже поменяли — переспросим, чтобы правки не пропали случайно
+  const dirty = !!photo || DRAFT_KEYS.some((key) => draft[key].trim() !== initial[key].trim());
+  const requestClose = () => {
+    if (busy) return;
+    if (dirty && !confirm(f.discardChanges)) return;
+    onCancel();
+  };
   useEffect(() => () => {
     if (photo?.kind === "upload") URL.revokeObjectURL(photo.preview);
   }, [photo]);
@@ -782,9 +798,9 @@ function ItemForm({
   }
 
   return (
-    <li ref={formRef} className="scroll-mt-4 bg-cream/60 p-3 sm:p-4">
+    <Modal onClose={requestClose} closeLabel={t.telegram.close}>
       <form onSubmit={submit} className="space-y-4">
-        <p className="font-semibold">{item ? f.editing(localName(item, lang)) : f.newDish}</p>
+        <p className="pr-10 text-lg font-bold">{item ? f.editing(localName(item, lang)) : f.newDish}</p>
 
         <div className="flex items-center gap-3">
           {shownPhoto ? (
@@ -858,11 +874,13 @@ function ItemForm({
           </label>
         </div>
 
+        {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+
         <div className="flex flex-wrap items-center gap-2">
           <button disabled={!valid || busy || photoBusy} className="rounded-xl bg-accent px-5 py-2.5 font-semibold text-white hover:bg-accent-dark disabled:opacity-50">
             {busy ? t.common.saving : isNew ? f.addToMenu : t.common.save}
           </button>
-          <button type="button" onClick={onCancel} className="rounded-xl bg-paper px-4 py-2.5 font-medium hover:bg-line">
+          <button type="button" onClick={requestClose} className="rounded-xl bg-cream px-4 py-2.5 font-medium hover:bg-line">
             {t.common.cancel}
           </button>
           {onDelete && (
@@ -881,7 +899,48 @@ function ItemForm({
           )}
         </div>
       </form>
-    </li>
+    </Modal>
+  );
+}
+
+// Окно поверх страницы: фон затемнён и размыт, на телефоне — почти во весь экран.
+// Закрывается крестиком, клавишей Esc или нажатием на фон.
+function Modal({ onClose, closeLabel, children }: { onClose: () => void; closeLabel: string; children: React.ReactNode }) {
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close.current();
+    document.addEventListener("keydown", onKey);
+    // страница под окном не прокручивается
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = overflow;
+    };
+  }, []);
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 backdrop-blur-sm sm:items-center sm:p-6"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div className="relative max-h-[92dvh] w-full max-w-3xl overflow-y-auto rounded-t-3xl bg-paper p-4 shadow-2xl sm:rounded-3xl sm:p-6">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={closeLabel}
+          className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full text-lg text-muted hover:bg-cream sm:right-4 sm:top-4"
+        >
+          ✕
+        </button>
+        {children}
+      </div>
+    </div>
   );
 }
 

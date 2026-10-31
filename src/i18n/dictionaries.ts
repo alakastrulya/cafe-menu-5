@@ -11,6 +11,8 @@ const ru = {
   language: "Язык",
   menu: {
     tagline: "Выбирайте блюда и заказывайте прямо со стола",
+    instagram: "Наш Instagram",
+    map: "Мы на 2ГИС",
     table: (n: string) => `Стол ${n}`,
     myOrders: "Мои заказы",
     add: "Добавить",
@@ -88,6 +90,8 @@ const kk: Dictionary = {
   language: "Тіл",
   menu: {
     tagline: "Тағамдарды таңдап, тікелей үстелден тапсырыс беріңіз",
+    instagram: "Біздің Instagram",
+    map: "2ГИС-те біз",
     table: (n) => `Үстел ${n}`,
     myOrders: "Менің тапсырыстарым",
     add: "Қосу",
@@ -163,6 +167,8 @@ const en: Dictionary = {
   language: "Language",
   menu: {
     tagline: "Choose your dishes and order right from your table",
+    instagram: "Our Instagram",
+    map: "Find us on 2GIS",
     table: (n) => `Table ${n}`,
     myOrders: "My orders",
     add: "Add",

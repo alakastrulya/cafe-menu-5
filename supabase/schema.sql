@@ -67,6 +67,16 @@ do $$ begin
 exception when duplicate_object then null;
 end $$;
 
+-- Realtime для меню: открытое у гостя меню обновляется само после правок в панели
+do $$ begin
+  alter publication supabase_realtime add table menu_items;
+exception when duplicate_object then null;
+end $$;
+do $$ begin
+  alter publication supabase_realtime add table categories;
+exception when duplicate_object then null;
+end $$;
+
 -- ===== Персонал (панель /admin) =====
 -- Сотрудник = пользователь Supabase Auth, добавленный в таблицу staff.
 -- Обычно сотрудников приглашают прямо в панели (раздел «Сотрудники»), а они сами
