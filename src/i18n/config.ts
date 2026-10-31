@@ -9,10 +9,10 @@ export const DEFAULT_LOCALE: Locale = "ru";
 // Cookie, в которой запоминаем выбор гостя
 export const LOCALE_COOKIE = "NEXT_LOCALE";
 
-export const LOCALE_LABELS: Record<Locale, { short: string; full: string }> = {
-  kk: { short: "ҚАЗ", full: "Қазақша" },
-  ru: { short: "РУС", full: "Русский" },
-  en: { short: "ENG", full: "English" },
+export const LOCALE_LABELS: Record<Locale, { short: string; }> = {
+  kk: { short: "ҚАЗ" },
+  ru: { short: "РУС" },
+  en: { short: "ENG" },
 };
 
 // Для форматирования дат и времени
