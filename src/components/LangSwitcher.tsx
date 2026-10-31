@@ -53,9 +53,8 @@ function Pills({ target }: { target: (l: Locale) => string }) {
           hrefLang={l}
           title={LOCALE_LABELS[l].full}
           aria-current={l === lang ? "true" : undefined}
-          className={`rounded-full px-2.5 py-1.5 transition-colors ${
-            l === lang ? "bg-ink text-cream" : "text-muted hover:text-ink"
-          }`}
+          className={`rounded-full px-2.5 py-1.5 transition-colors ${l === lang ? "bg-ink text-cream" : "text-muted hover:text-ink"
+            }`}
         >
           {LOCALE_LABELS[l].short}
         </Link>
@@ -117,11 +116,10 @@ function Dropdown({ target }: { target: (l: Locale) => string }) {
               lang={l}
               hrefLang={l}
               aria-current={l === lang ? "true" : undefined}
-              className={`flex items-center justify-between px-4 py-2.5 text-sm ${
-                l === lang ? "font-semibold text-ink" : "text-ink hover:bg-cream"
-              }`}
+              className={`flex items-center justify-between px-4 py-2.5 text-sm ${l === lang ? "font-semibold text-ink" : "text-ink hover:bg-cream"
+                }`}
             >
-              {LOCALE_LABELS[l].full}
+              {LOCALE_LABELS[l].short}
               {l === lang && <span aria-hidden>✓</span>}
             </Link>
           ))}

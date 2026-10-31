@@ -48,7 +48,7 @@ export function AdminLangSwitcher() {
       >
         {LOCALES.map((l) => (
           <option key={l} value={l} lang={l}>
-            {LOCALE_LABELS[l].short} · {LOCALE_LABELS[l].full}
+            {LOCALE_LABELS[l].short}
           </option>
         ))}
       </select>
