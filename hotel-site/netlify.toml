@@ -1,0 +1,8 @@
+# Публикация на Netlify. В настройках проекта Netlify укажите Base directory: hotel-site
+# (пока сайт гостиницы лежит в папке репозитория кафе).
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"

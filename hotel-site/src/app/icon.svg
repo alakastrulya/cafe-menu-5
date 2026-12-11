@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Значок сайта во вкладке: юрта на фоне цвета сайта. Свой логотип — замените этот файл (см. README). -->
+  <rect width="64" height="64" rx="14" fill="#c2552d"/>
+  <path d="M9 33C14 22 22 15 32 14c10 1 18 8 23 19Z" fill="#faf6f0"/>
+  <rect x="13" y="33" width="38" height="16" fill="#faf6f0"/>
+  <path d="M9 33h46" stroke="#2b2118" stroke-width="3" stroke-linecap="round"/>
+  <path d="M26 15.5h12" stroke="#2b2118" stroke-width="3" stroke-linecap="round"/>
+  <path d="M27 49V40a5 5 0 0 1 10 0v9Z" fill="#2b2118"/>
+  <path d="M8 50h48" stroke="#faf6f0" stroke-width="3" stroke-linecap="round"/>
+</svg>
